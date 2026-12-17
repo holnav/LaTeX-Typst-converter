@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>변환기 테스트</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 24px; }
+    .pass { color: #1a7f37; } .fail { color: #cf222e; }
+    pre { background: #f4f4f4; padding: 6px 8px; white-space: pre-wrap; margin: 4px 0 12px; }
+  </style>
+</head>
+<body>
+  <h1>LaTeX ⇄ Typst 변환기 테스트</h1>
+  <p id="summary">실행 중…</p>
+  <div id="results"></div>
+  <script type="module">
+    import { cases, roundTrips } from './tests.js';
+    import { latexToTypst } from '../src/latex2typst.js';
+    import { typstToLatex } from '../src/typst2latex.js';
+    const res = document.getElementById('results');
+    let pass = 0, fail = 0;
+    const failures = [];
+    for (const [name, actual, expected] of cases) {
+      const ok = expected instanceof RegExp ? expected.test(actual) : actual === expected;
+      if (ok) pass++; else { fail++; failures.push({ name, actual, expected: String(expected) }); }
+    }
+    for (const src of roundTrips) {
+      const typ = latexToTypst(src, { fullDocument: false }).output.trim();
+      const back = typstToLatex(typ, { fullDocument: false }).output.trim();
+      failures.push({ name: 'roundtrip (정보)', actual: `${src}\n→ ${typ}\n→ ${back}`, expected: '', info: true });
+    }
+    document.getElementById('summary').innerHTML = `<b class="${fail ? 'fail' : 'pass'}">${pass} 통과 / ${fail} 실패</b>`;
+    for (const f of failures) {
+      const d = document.createElement('div');
+      d.innerHTML = `<b class="${f.info ? '' : 'fail'}"></b><pre></pre>`;
+      d.querySelector('b').textContent = f.name;
+      d.querySelector('pre').textContent = f.info ? f.actual : `실제:\n${f.actual}\n\n기대:\n${f.expected}`;
+      res.appendChild(d);
+    }
+    window.__testResult = { pass, fail, failures };
+  </script>
+</body>
+</html>

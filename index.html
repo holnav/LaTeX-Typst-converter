@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LaTeX ⇄ Typst 변환기</title>
+  <meta name="description" content="LaTeX(.tex) 파일을 Typst(.typ)로, Typst 파일을 LaTeX로 브라우저에서 바로 변환합니다.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23239dad'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-size='30' text-anchor='middle' fill='white'%3E%E2%87%84%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>LaTeX <span class="swap-glyph" aria-hidden="true">⇄</span> Typst</h1>
+      <p>파일을 넣으면 확장자에 맞춰 자동으로 변환합니다. 모든 변환은 브라우저 안에서만 이루어집니다.</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="toolbar" aria-label="변환 설정">
+      <div class="seg" role="radiogroup" aria-label="변환 방향">
+        <label><input type="radio" name="dir" value="auto" checked><span>자동 감지</span></label>
+        <label><input type="radio" name="dir" value="l2t"><span>LaTeX → Typst</span></label>
+        <label><input type="radio" name="dir" value="t2l"><span>Typst → LaTeX</span></label>
+      </div>
+      <div class="actions">
+        <label class="btn primary" for="file">파일 열기<input id="file" type="file" accept=".tex,.ltx,.latex,.typ,.txt" hidden></label>
+        <button class="btn" id="ex-latex" type="button">LaTeX 예제</button>
+        <button class="btn" id="ex-typst" type="button">Typst 예제</button>
+        <label class="check"><input type="checkbox" id="full" checked> 문서 설정(프리앰블) 포함</label>
+      </div>
+    </section>
+
+    <section class="panes">
+      <div class="pane">
+        <div class="pane-head">
+          <span class="pane-title">입력 <span class="badge" id="in-badge">—</span></span>
+          <span class="file-name" id="in-name"></span>
+          <button class="btn small ghost" id="clear" type="button">지우기</button>
+        </div>
+        <textarea id="input" spellcheck="false" placeholder="여기에 LaTeX 또는 Typst 코드를 붙여 넣거나, .tex / .typ 파일을 끌어다 놓으세요."></textarea>
+      </div>
+
+      <div class="pane">
+        <div class="pane-head">
+          <span class="pane-title">결과 <span class="badge" id="out-badge">—</span></span>
+          <span class="spacer"></span>
+          <button class="btn small ghost" id="swap" type="button" title="결과를 입력으로 옮기고 반대 방향으로 변환">⇄ 되돌려 변환</button>
+          <button class="btn small" id="copy" type="button">복사</button>
+          <button class="btn small primary" id="download" type="button">다운로드</button>
+        </div>
+        <textarea id="output" spellcheck="false" readonly placeholder="변환 결과가 여기에 표시됩니다."></textarea>
+      </div>
+    </section>
+
+    <section class="notes" id="notes" hidden>
+      <h2>확인이 필요한 부분 <span class="count" id="note-count"></span></h2>
+      <ul id="warnings"></ul>
+    </section>
+
+    <section class="help">
+      <h2>사용법</h2>
+      <ol>
+        <li><b>.tex</b> 파일을 열면 <b>.typ</b>로, <b>.typ</b> 파일을 열면 <b>.tex</b>로 변환됩니다. 직접 붙여 넣은 코드는 내용을 보고 형식을 추측합니다.</li>
+        <li>결과를 확인한 뒤 <b>다운로드</b>를 누르면 바뀐 확장자로 저장됩니다.</li>
+        <li>문법이 크게 다른 부분(TikZ 그림, 사용자 정의 패키지, Typst의 <code>#show</code>·<code>#let</code> 규칙 등)은 자동 변환이 어려워 주석으로 남기고 위의 목록에 알려 드립니다.</li>
+      </ol>
+      <p class="muted">지원 범위: 제목·목록·강조·각주·링크·참조·인용·그림·표·코드 블록·수식(분수, 근호, 첨자, 행렬, cases, align 등)과 <code>\newcommand</code> 매크로 전개.</p>
+    </section>
+  </main>
+
+  <footer>
+    <span>LaTeX ⇄ Typst Converter</span>
+    <span class="muted">파일은 서버로 전송되지 않습니다.</span>
+  </footer>
+
+  <div class="drop" id="drop" hidden><div>파일을 여기에 놓으세요<br><small>.tex · .typ</small></div></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
