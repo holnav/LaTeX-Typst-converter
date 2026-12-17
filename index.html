@@ -24,7 +24,7 @@
         <label><input type="radio" name="dir" value="t2l"><span>Typst → LaTeX</span></label>
       </div>
       <div class="actions">
-        <label class="btn primary" for="file">파일 열기<input id="file" type="file" accept=".tex,.ltx,.latex,.typ,.txt" hidden></label>
+        <label class="btn primary" for="file">파일 열기<input id="file" type="file" accept=".tex,.ltx,.latex,.typ,.txt,.png,.jpg,.jpeg,.gif,.svg,.webp,.pdf,.bib,.yml,.yaml" multiple hidden></label>
         <button class="btn" id="ex-latex" type="button">LaTeX 예제</button>
         <button class="btn" id="ex-typst" type="button">Typst 예제</button>
         <label class="check"><input type="checkbox" id="full" checked> 문서 설정(프리앰블) 포함</label>
@@ -53,6 +53,27 @@
       </div>
     </section>
 
+    <section class="preview" aria-labelledby="pv-title">
+      <div class="pv-head">
+        <h2 id="pv-title">PDF 미리보기 <span class="badge" id="pv-which">Typst</span></h2>
+        <span class="pv-status" id="pv-status" role="status" aria-live="polite"></span>
+        <span class="spacer"></span>
+        <label class="check" title="코드가 바뀌면 자동으로 다시 컴파일"><input type="checkbox" id="pv-auto" checked> 자동 갱신</label>
+        <label class="btn small" for="assets">그림·참고문헌 추가<input id="assets" type="file" multiple hidden accept=".png,.jpg,.jpeg,.gif,.svg,.webp,.pdf,.bib,.yml,.yaml,.typ,.csv,.json,.txt,.toml,.xml"></label>
+        <button class="btn small" id="pv-run" type="button">미리보기</button>
+        <button class="btn small primary" id="pv-pdf" type="button" disabled>PDF 다운로드</button>
+      </div>
+      <div class="assets" id="asset-list" hidden></div>
+      <div class="pv-msg" id="pv-msg" hidden></div>
+      <div class="pv-body" id="pv-body">
+        <div class="pv-empty" id="pv-empty">
+          <p><b>미리보기</b>를 누르면 Typst 컴파일러(약 10MB, 한글 문서는 글꼴 6MB 추가)를 한 번 내려받은 뒤 브라우저 안에서 PDF를 만듭니다.</p>
+          <p class="muted">LaTeX → Typst일 때는 변환된 결과를, Typst → LaTeX일 때는 입력한 Typst 원본을 보여 줍니다. 문서에 쓰인 그림·참고문헌 파일은 위 버튼으로 함께 올릴 수 있습니다.</p>
+        </div>
+        <div class="pv-pages" id="pv-pages" hidden></div>
+      </div>
+    </section>
+
     <section class="notes" id="notes" hidden>
       <h2>확인이 필요한 부분 <span class="count" id="note-count"></span></h2>
       <ul id="warnings"></ul>
@@ -63,6 +84,7 @@
       <ol>
         <li><b>.tex</b> 파일을 열면 <b>.typ</b>로, <b>.typ</b> 파일을 열면 <b>.tex</b>로 변환됩니다. 직접 붙여 넣은 코드는 내용을 보고 형식을 추측합니다.</li>
         <li>결과를 확인한 뒤 <b>다운로드</b>를 누르면 바뀐 확장자로 저장됩니다.</li>
+        <li><b>PDF 미리보기</b>에서 Typst 문서를 바로 컴파일해 보고 PDF로 받을 수 있습니다. 그림·참고문헌 파일은 함께 올리거나 끌어다 놓으세요.</li>
         <li>문법이 크게 다른 부분(TikZ 그림, 사용자 정의 패키지, Typst의 <code>#show</code>·<code>#let</code> 규칙 등)은 자동 변환이 어려워 주석으로 남기고 위의 목록에 알려 드립니다.</li>
       </ol>
       <p class="muted">지원 범위: 제목·목록·강조·각주·링크·참조·인용·그림·표·코드 블록·수식(분수, 근호, 첨자, 행렬, cases, align 등)과 <code>\newcommand</code> 매크로 전개.</p>
@@ -71,7 +93,7 @@
 
   <footer>
     <span>LaTeX ⇄ Typst Converter</span>
-    <span class="muted">파일은 서버로 전송되지 않습니다.</span>
+    <span class="muted">파일은 서버로 전송되지 않습니다 · PDF 미리보기: <a href="https://github.com/Myriad-Dreamin/typst.ts" target="_blank" rel="noopener">typst.ts</a></span>
   </footer>
 
   <div class="drop" id="drop" hidden><div>파일을 여기에 놓으세요<br><small>.tex · .typ</small></div></div>
