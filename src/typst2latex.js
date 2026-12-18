@@ -150,9 +150,18 @@ function splitArgs(s) {
   return out.map((x) => x.trim()).filter((x, idx, arr) => x !== '' || idx < arr.length - 1).filter((x) => x !== '');
 }
 
+// \u{1F600} 형태의 유니코드 이스케이프. 형식이 틀리면 null
+function unicodeEscape(s, i) {
+  const m = /^\\u\{([0-9a-fA-F]{1,6})\}/.exec(s.slice(i, i + 11));
+  if (!m) return null;
+  const cp = parseInt(m[1], 16);
+  if (cp > 0x10FFFF) return null;
+  return { ch: String.fromCodePoint(cp), end: i + m[0].length };
+}
+
 function unescapeStr(s) {
   return s.replace(/\\(u\{([0-9a-fA-F]+)\}|.)/g, (m, x, hex) => {
-    if (hex) return String.fromCodePoint(parseInt(hex, 16));
+    if (hex) { const cp = parseInt(hex, 16); return cp <= 0x10FFFF ? String.fromCodePoint(cp) : '\uFFFD'; }
     return { n: '\n', t: '\t', r: '' }[x] ?? x;
   });
 }
@@ -496,12 +505,8 @@ class TypstToLatex {
       if (c === '\\') {
         const nx = s[i + 1];
         if (nx === undefined || nx === ' ' || nx === '\t' || nx === '\n') { out += '\\\\'; i += 1; continue; }
-        if (nx === 'u' && s[i + 2] === '{') {
-          const e = s.indexOf('}', i);
-          out += esc(String.fromCodePoint(parseInt(s.slice(i + 3, e), 16)));
-          i = e + 1;
-          continue;
-        }
+        const ue = nx === 'u' ? unicodeEscape(s, i) : null;
+        if (ue) { out += esc(ue.ch); i = ue.end; continue; }
         out += esc(nx);
         i += 2;
         continue;
@@ -850,9 +855,9 @@ class TypstToLatex {
     let ncols = 1;
     let colSpecs = null;
     if (named.columns) {
-      if (named.columns.k === 'num') ncols = named.columns.v;
+      if (named.columns.k === 'num') ncols = Math.min(Math.max(Math.floor(named.columns.v) || 1, 1), 100);
       else if (named.columns.k === 'array') {
-        ncols = named.columns.items.length;
+        ncols = Math.min(Math.max(named.columns.items.length, 1), 100);
         colSpecs = named.columns.items.map((a) => a.value);
       }
     }
@@ -1073,7 +1078,8 @@ class TypstToLatex {
         return `\n\\bibliographystyle{${bst}}\n\\bibliography{${files.map((f) => f.replace(/\.bib$/, '')).join(',')}}\n`;
       }
       case 'lorem': {
-        const k = pos[0] && pos[0].k === 'num' ? pos[0].v : 50;
+        // 지나치게 큰 값으로 브라우저가 멈추지 않게 1만 단어로 제한
+        const k = pos[0] && pos[0].k === 'num' ? Math.min(Math.max(Math.floor(pos[0].v), 0), 10000) : 50;
         const words = [];
         for (let j = 0; j < k; j++) words.push(LOREM[j % LOREM.length]);
         return words.join(' ').replace(/[,.]?$/, '.');
@@ -1420,12 +1426,8 @@ function tokenizeTypstMath(s) {
     if (c === '\\') {
       const nx = s[i + 1];
       if (nx === undefined || /\s/.test(nx)) { push({ t: 'lb' }); i += 1; continue; }
-      if (nx === 'u' && s[i + 2] === '{') {
-        const e = s.indexOf('}', i);
-        push({ t: 'chr', v: String.fromCodePoint(parseInt(s.slice(i + 3, e), 16)) });
-        i = e + 1;
-        continue;
-      }
+      const ue = nx === 'u' ? unicodeEscape(s, i) : null;
+      if (ue) { push({ t: 'chr', v: ue.ch }); i = ue.end; continue; }
       push({ t: 'esc', v: nx });
       i += 2;
       continue;

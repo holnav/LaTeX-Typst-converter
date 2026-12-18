@@ -167,3 +167,11 @@ cases.push(
   ['ref before paren', L('\\section{A}\\label{s}\\ref{s}(x)'), /#ref\(<s>, supplement: none\);\(x\)/],
   ['t: ref supplement none', T('#set math.equation(numbering: "(1)")\n= A <s>\n$ x $ <e>\n#ref(<s>, supplement: none) #ref(<e>, supplement: none)'), /\\ref\{s\} \\eqref\{e\}/],
 );
+
+// 점검에서 찾은 오류 재발 방지
+cases.push(
+  ['t: bad unicode escape', T('a \\u{zzz} b'), 'a u\\{zzz\\} b'],
+  ['t: unicode escape ok', T('\\u{1F600}'), '😀'],
+  ['t: table negative columns', T('#table(columns: -1, [a], [b])'), /\\begin\{tabular\}\{\|l\|\}/],
+  ['t: huge lorem capped', String(T('#lorem(100000000)').split(' ').length), '10000'],
+);

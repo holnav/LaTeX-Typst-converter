@@ -10,6 +10,13 @@ let worker = null;
 let ready = null;
 let queue = Promise.resolve();
 let onProgress = () => {};
+const COMPILE_TIMEOUT_MS = 3 * 60 * 1000;
+
+function resetEngine() {
+  worker?.terminate();
+  worker = null;
+  ready = null;
+}
 
 export function setLatexProgressHandler(fn) { onProgress = fn || (() => {}); }
 export function isLatexEngineLoaded() { return ready !== null; }
@@ -69,7 +76,7 @@ function init() {
     });
     return { base, pkgs };
   })();
-  ready.catch(() => { worker?.terminate(); worker = null; ready = null; });
+  ready.catch(() => resetEngine());
   return ready;
 }
 
@@ -202,10 +209,26 @@ export function compileLatex(tex, assets, opts = {}) {
     const engine = !opts.engine || opts.engine === 'auto' ? pickEngine(tex) : opts.engine;
     const { tex: src, files, notes } = prepare(tex, assets);
     const res = await new Promise((resolve, reject) => {
+      // 엔진이 응답하지 않으면 3분 뒤 멈추고 엔진을 다시 시작한다
+      const timer = setTimeout(() => {
+        resetEngine();
+        reject(new LatexCompileError([{ message: 'LaTeX 컴파일이 3분 안에 끝나지 않아 중단했습니다. 다시 누르면 엔진을 새로 시작합니다.', hints: [] }], ''));
+      }, COMPILE_TIMEOUT_MS);
+      worker.onerror = (e) => {
+        e.preventDefault?.();
+        clearTimeout(timer);
+        resetEngine();
+        reject(new LatexCompileError([{ message: 'LaTeX 엔진이 비정상적으로 멈췄습니다. 다시 누르면 엔진을 새로 시작합니다.', hints: [] }], ''));
+      };
       worker.onmessage = ({ data }) => {
         if (data.print) progress(data.print);
-        else if (data.pdf !== undefined) resolve(data);
-        else if (data.exception) reject(new LatexCompileError([{ message: 'LaTeX 엔진 오류: ' + data.exception.split('\n')[0], hints: [] }], data.exception));
+        else if (data.pdf !== undefined) { clearTimeout(timer); resolve(data); }
+        else if (data.exception) {
+          clearTimeout(timer);
+          // 내부 예외 뒤에는 엔진 상태를 믿을 수 없으므로 새로 시작
+          resetEngine();
+          reject(new LatexCompileError([{ message: 'LaTeX 엔진 오류: ' + data.exception.split('\n')[0], hints: [] }], data.exception));
+        }
       };
       worker.postMessage({
         files: [{ path: 'main.tex', contents: src }, ...files],

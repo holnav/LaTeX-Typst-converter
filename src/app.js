@@ -105,11 +105,24 @@ async function loadFiles(files) {
 async function loadFile(file) {
   if (!file) return;
   if (file.size > 5 * 1024 * 1024) { toast('파일이 너무 큽니다 (5MB 이하).'); return; }
-  const text = await file.text();
+  const { text, encoding } = decodeText(new Uint8Array(await file.arrayBuffer()));
   // 파일을 열면 방향은 확장자에 맞춰 자동으로
   document.querySelector('input[name="dir"][value="auto"]').checked = true;
   setInput(text, file.name);
-  toast(`${file.name}을(를) 불러왔습니다.`);
+  toast(encoding === 'utf-8' ? `${file.name}을(를) 불러왔습니다.` : `${file.name}을(를) ${encoding.toUpperCase()}로 읽었습니다. 저장할 때는 UTF-8로 저장됩니다.`);
+}
+
+// UTF-8로 읽고, 깨지면 옛 한글 인코딩(EUC-KR/CP949)으로 다시 읽는다
+function decodeText(bytes) {
+  try {
+    return { text: new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^\uFEFF/, ''), encoding: 'utf-8' };
+  } catch {
+    try {
+      return { text: new TextDecoder('euc-kr', { fatal: true }).decode(bytes), encoding: 'euc-kr' };
+    } catch {
+      return { text: new TextDecoder('utf-8').decode(bytes), encoding: 'utf-8' };
+    }
+  }
 }
 
 function outputName() {
@@ -284,6 +297,34 @@ function previewChanged() {
   } else pvStatus('코드가 바뀌었습니다. 미리보기를 눌러 갱신하세요.');
 }
 
+// 컴파일된 SVG를 화면에 넣기 전에 위험한 요소를 걸러 낸다.
+// 문서에 javascript: 링크 등을 넣어 이 사이트에서 스크립트를 실행하지 못하게 하기 위함.
+const SAFE_LINK = /^(https?:|mailto:|#)/i;
+const XLINK = 'http://www.w3.org/1999/xlink';
+function safeSvg(svgText) {
+  // DOMParser로 만든 문서는 화면에 붙기 전까지 스크립트·이벤트가 실행되지 않는다
+  const doc = new DOMParser().parseFromString(`<!DOCTYPE html><body>${svgText}</body>`, 'text/html');
+  const root = doc.body.querySelector('svg');
+  if (!root) throw new Error('미리보기 결과를 읽지 못했습니다.');
+  for (const el of [...root.querySelectorAll('script, foreignObject, iframe, object, embed')]) el.remove();
+  for (const el of [root, ...root.querySelectorAll('*')]) {
+    for (const attr of [...el.attributes]) {
+      const name = attr.name.toLowerCase();
+      if (name.startsWith('on')) { el.removeAttribute(attr.name); continue; }
+      if (name === 'href' || name === 'xlink:href') {
+        const v = attr.value.trim();
+        const isLink = el.nodeName.toLowerCase() === 'a';
+        // 링크는 http/https/mailto/문서 내부만, 그 밖의 요소(이미지 등)는 data:image와 문서 내부 참조만 허용
+        // <image> 안의 SVG는 브라우저가 스크립트 없이 그림으로만 그린다
+        const ok = isLink ? SAFE_LINK.test(v) : /^(#|data:image\/(png|jpe?g|gif|webp|svg\+xml)[;,])/i.test(v);
+        if (!ok) el.removeAttributeNS(attr.namespaceURI, attr.localName);
+        else if (isLink && /^https?:/i.test(v)) el.setAttribute('rel', 'noopener noreferrer');
+      }
+    }
+  }
+  return document.importNode(root, true);
+}
+
 function setFramePdf(pdf) {
   if (pv.frameUrl) URL.revokeObjectURL(pv.frameUrl);
   pv.frameUrl = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
@@ -312,7 +353,7 @@ async function runPreview() {
       pvStatus(isCompilerLoaded() ? '컴파일 중…' : 'Typst 컴파일러를 내려받는 중… (처음 한 번만)', true);
       const { data, notes } = await compileTypst(src, assets, 'svg');
       const pages = $('pv-pages');
-      pages.innerHTML = data;
+      pages.replaceChildren(safeSvg(data));
       pages.classList.remove('stale');
       pvMessages('note', notes);
     } else {
