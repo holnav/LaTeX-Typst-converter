@@ -12,7 +12,7 @@
   <header class="top">
     <div class="brand">
       <h1>LaTeX <span class="swap-glyph" aria-hidden="true">⇄</span> Typst</h1>
-      <p>파일을 넣으면 확장자에 맞춰 자동으로 변환합니다. 모든 변환은 브라우저 안에서만 이루어집니다.</p>
+      <p>파일을 넣으면 확장자에 맞춰 자동으로 변환합니다. 변환과 컴파일은 모두 브라우저 안에서 이루어지고, 문서 내용은 어디에도 전송되지 않습니다.</p>
     </div>
   </header>
 
@@ -55,22 +55,44 @@
 
     <section class="preview" aria-labelledby="pv-title">
       <div class="pv-head">
-        <h2 id="pv-title">PDF 미리보기 <span class="badge" id="pv-which">Typst</span></h2>
+        <h2 id="pv-title">PDF 미리보기</h2>
+        <div class="seg small" role="radiogroup" aria-label="미리볼 문서">
+          <label><input type="radio" name="pv-target" value="typst" checked><span>Typst</span></label>
+          <label><input type="radio" name="pv-target" value="latex"><span>LaTeX</span></label>
+        </div>
+        <span class="badge" id="pv-which">—</span>
         <span class="pv-status" id="pv-status" role="status" aria-live="polite"></span>
         <span class="spacer"></span>
+        <span class="latex-only" hidden>
+          <label class="check">엔진
+            <select id="pv-engine">
+              <option value="auto">자동</option>
+              <option value="pdflatex">pdfLaTeX</option>
+              <option value="xelatex">XeLaTeX</option>
+              <option value="lualatex">LuaLaTeX</option>
+            </select>
+          </label>
+          <label class="check" title="기본 데이터에 없는 패키지·글꼴을 TeXlyre의 TeX Live 서버에서 받아 옵니다. 문서 내용은 보내지 않습니다."><input type="checkbox" id="pv-remote" checked> 외부 TeX Live 서버 사용</label>
+        </span>
         <label class="check" title="코드가 바뀌면 자동으로 다시 컴파일"><input type="checkbox" id="pv-auto" checked> 자동 갱신</label>
-        <label class="btn small" for="assets">그림·참고문헌 추가<input id="assets" type="file" multiple hidden accept=".png,.jpg,.jpeg,.gif,.svg,.webp,.pdf,.bib,.yml,.yaml,.typ,.csv,.json,.txt,.toml,.xml"></label>
+        <label class="btn small" for="assets">그림·참고문헌 추가<input id="assets" type="file" multiple hidden accept=".png,.jpg,.jpeg,.gif,.svg,.webp,.pdf,.eps,.bib,.yml,.yaml,.typ,.tex,.sty,.cls,.bst,.csv,.json,.txt,.toml,.xml"></label>
         <button class="btn small" id="pv-run" type="button">미리보기</button>
         <button class="btn small primary" id="pv-pdf" type="button" disabled>PDF 다운로드</button>
       </div>
       <div class="assets" id="asset-list" hidden></div>
       <div class="pv-msg" id="pv-msg" hidden></div>
       <div class="pv-body" id="pv-body">
-        <div class="pv-empty" id="pv-empty">
+        <div class="pv-empty" id="pv-empty-typst">
           <p><b>미리보기</b>를 누르면 Typst 컴파일러(약 10MB, 한글 문서는 글꼴 6MB 추가)를 한 번 내려받은 뒤 브라우저 안에서 PDF를 만듭니다.</p>
           <p class="muted">LaTeX → Typst일 때는 변환된 결과를, Typst → LaTeX일 때는 입력한 Typst 원본을 보여 줍니다. 문서에 쓰인 그림·참고문헌 파일은 위 버튼으로 함께 올릴 수 있습니다.</p>
         </div>
+        <div class="pv-empty" id="pv-empty-latex" hidden>
+          <p><b>미리보기</b>를 누르면 TeX Live 2026 엔진(<a href="https://github.com/TeXlyre/texlyre-busytex" target="_blank" rel="noopener">BusyTeX</a>, 약 160MB)을 한 번 내려받은 뒤 브라우저 안에서 PDF를 만듭니다. 다음 방문부터는 브라우저에 저장된 사본을 씁니다.</p>
+          <p class="muted">기본 데이터에 없는 패키지·글꼴(예: kotex의 한글 글꼴)은 TeXlyre가 운영하는 TeX Live 서버에서 받아 옵니다. 이때 요청하는 것은 파일 이름뿐이고 문서 내용은 보내지 않습니다. 원하지 않으면 "외부 TeX Live 서버 사용"을 끄세요.</p>
+          <p class="muted">한글 문서는 자동으로 XeLaTeX를 씁니다. 첫 컴파일은 10초 이상 걸릴 수 있습니다.</p>
+        </div>
         <div class="pv-pages" id="pv-pages" hidden></div>
+        <iframe class="pv-frame" id="pv-frame" title="LaTeX PDF 미리보기" hidden></iframe>
       </div>
     </section>
 
@@ -84,16 +106,18 @@
       <ol>
         <li><b>.tex</b> 파일을 열면 <b>.typ</b>로, <b>.typ</b> 파일을 열면 <b>.tex</b>로 변환됩니다. 직접 붙여 넣은 코드는 내용을 보고 형식을 추측합니다.</li>
         <li>결과를 확인한 뒤 <b>다운로드</b>를 누르면 바뀐 확장자로 저장됩니다.</li>
-        <li><b>PDF 미리보기</b>에서 Typst 문서를 바로 컴파일해 보고 PDF로 받을 수 있습니다. 그림·참고문헌 파일은 함께 올리거나 끌어다 놓으세요.</li>
+        <li><b>PDF 미리보기</b>에서 Typst 또는 LaTeX 문서를 바로 컴파일해 보고 PDF로 받을 수 있습니다. 그림·참고문헌 파일은 함께 올리거나 끌어다 놓으세요.</li>
         <li>문법이 크게 다른 부분(TikZ 그림, 사용자 정의 패키지, Typst의 <code>#show</code>·<code>#let</code> 규칙 등)은 자동 변환이 어려워 주석으로 남기고 위의 목록에 알려 드립니다.</li>
       </ol>
       <p class="muted">지원 범위: 제목·목록·강조·각주·링크·참조·인용·그림·표·코드 블록·수식(분수, 근호, 첨자, 행렬, cases, align 등)과 <code>\newcommand</code> 매크로 전개.</p>
+      <h2>외부에서 받는 것</h2>
+      <p class="muted">문서 내용은 외부로 보내지 않습니다. 다만 PDF 미리보기를 처음 쓸 때 컴파일러와 글꼴을 내려받습니다: Typst 컴파일러와 글꼴은 jsDelivr CDN에서, LaTeX 엔진은 이 사이트의 엔진 저장소에서 받습니다. LaTeX 기본 데이터에 없는 패키지·글꼴은 TeXlyre의 TeX Live 서버(texlive2026.texlyre.org)에 파일 이름으로 요청합니다. 이 서비스들은 일반적인 웹 요청처럼 접속 IP 주소 등을 기록할 수 있습니다.</p>
     </section>
   </main>
 
   <footer>
     <span>LaTeX ⇄ Typst Converter</span>
-    <span class="muted">파일은 서버로 전송되지 않습니다 · PDF 미리보기: <a href="https://github.com/Myriad-Dreamin/typst.ts" target="_blank" rel="noopener">typst.ts</a></span>
+    <span class="muted">MIT 라이선스 · <a href="notices.html">오픈소스 고지</a> · Typst GmbH, LaTeX Project, TeXlyre와 관계없는 비공식 도구입니다.</span>
   </footer>
 
   <div class="drop" id="drop" hidden><div>파일을 여기에 놓으세요<br><small>.tex · .typ</small></div></div>

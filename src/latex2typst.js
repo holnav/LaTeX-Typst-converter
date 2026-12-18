@@ -564,14 +564,19 @@ class LatexToTypst {
   }
 
   resolveRefs(out) {
-    return out.replace(/\u0001R([^\u0002]*)\u0002/g, (m, key, off, all) => {
+    return out.replace(/\u0001R([PA])([^\u0002]*)\u0002/g, (m, mode, key, off, all) => {
       const st = this.labels.get(key);
       if (st === 'unsupported') {
         this.warn(`'${key}' 레이블은 Typst에서 참조할 수 없는 요소(번호 없는 수식, 정리 등)에 붙어 있어 "??"로 표시했습니다.`);
         return '??';
       }
       const after = all.slice(off + m.length, off + m.length + 2);
-      if (/^[\p{L}\p{N}_-]|^[.:][\p{L}\p{N}_]/u.test(after)) return `#ref(label(${typStr(sanitizeLabel(key))}))`;
+      const k = sanitizeLabel(key);
+      if (mode === 'P') {
+        const lab = /^[\p{L}\p{N}_\-:.]+$/u.test(k) ? `<${k}>` : `label(${typStr(k)})`;
+        return `#ref(${lab}, supplement: none)` + (/^[[(;]|^\.[\p{L}_]/u.test(after) ? ';' : '');
+      }
+      if (/^[\p{L}\p{N}_-]|^[.:][\p{L}\p{N}_]/u.test(after)) return `#ref(label(${typStr(k)}))`;
       return refSyntax(key);
     });
   }
@@ -866,7 +871,9 @@ class LatexToTypst {
         const a = readArg(s, st);
         if (name === 'pageref' || name === 'cpageref') this.warn('\\pageref는 일반 참조(@)로 바꿨습니다.');
         const keys = a.value.split(',').map((k) => k.trim()).filter(Boolean);
-        return { text: keys.map((k) => `\u0001R${k}\u0002`).join(', '), end: a.end };
+        // \ref, \eqref는 번호만(LaTeX와 동일), \autoref, \cref 등은 "Figure 1"처럼 이름 포함
+        const plain = ['ref', 'eqref', 'pageref', 'vref', 'cpageref'].includes(name) ? 'P' : 'A';
+        return { text: keys.map((k) => `\u0001R${plain}${k}\u0002`).join(', '), end: a.end };
       }
       case 'cite': case 'citep': case 'citet': case 'citealp': case 'citealt': case 'citeauthor': case 'citeyear':
       case 'parencite': case 'textcite': case 'autocite': case 'footcite': case 'nocite': case 'Cite': case 'Citet':
@@ -1323,7 +1330,8 @@ class LatexToTypst {
       let m;
       while ((m = re.exec(b))) {
         const e = findEnvEnd(b, m.index + m[0].length, m[1]);
-        subs.push(this.figure(m[1], b.slice(m.index + m[0].length, e.bodyEnd)).trim().replace(/^#/, ''));
+        // 코드 인자 안에서는 레이블을 붙일 수 없으므로 내용 블록 [...]으로 감싼다
+        subs.push('[' + this.figure(m[1], b.slice(m.index + m[0].length, e.bodyEnd)).trim() + ']');
         b = b.slice(0, m.index) + b.slice(e.end);
       }
     } else {

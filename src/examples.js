@@ -1,4 +1,5 @@
 export const LATEX_EXAMPLE = String.raw`\documentclass[11pt,a4paper]{article}
+\usepackage{kotex}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{hyperref}

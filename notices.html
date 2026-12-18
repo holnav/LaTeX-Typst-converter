@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>오픈소스 고지 · LaTeX ⇄ Typst 변환기</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <style>
+    .doc { max-width: 860px; margin: 0 auto; padding: 8px 24px 40px; font-size: 15px; }
+    .doc h2 { font-size: 18px; margin: 28px 0 8px; }
+    .doc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+    .doc th, .doc td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+    .doc a { color: var(--accent); }
+    .doc code { font-family: var(--mono); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>오픈소스 고지</h1>
+      <p><a href="./">← 변환기로 돌아가기</a></p>
+    </div>
+  </header>
+  <main class="doc">
+    <h2>이 변환기</h2>
+    <p>이 저장소의 코드(변환기, 화면, 테스트)는 <a href="LICENSE">MIT 라이선스</a>를 따릅니다.
+       아래의 제3자 소프트웨어와 글꼴은 이 저장소에 포함되어 있지 않으며, 사용자가 PDF 미리보기를 켤 때 브라우저가 각 배포처에서 직접 내려받습니다.
+       각 구성 요소는 고유한 라이선스를 따릅니다.</p>
+
+    <h2>Typst PDF 미리보기</h2>
+    <table>
+      <thead><tr><th>구성 요소</th><th>라이선스</th><th>받는 곳</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://github.com/Myriad-Dreamin/typst.ts">typst.ts</a> 0.7.0</td><td>Apache-2.0</td><td>jsDelivr (npm <code>@myriaddreamin/typst.ts</code> 등)</td></tr>
+        <tr><td><a href="https://github.com/typst/typst">Typst</a> 0.14 컴파일러 (typst.ts에 포함)</td><td>Apache-2.0</td><td>jsDelivr</td></tr>
+        <tr><td>New Computer Modern, New Computer Modern Math</td><td>GUST Font License</td><td>jsDelivr (<a href="https://github.com/typst/typst-assets">typst/typst-assets</a>)</td></tr>
+        <tr><td>Libertinus Serif</td><td>SIL Open Font License 1.1</td><td>jsDelivr (typst/typst-assets)</td></tr>
+        <tr><td>DejaVu Sans Mono</td><td>Bitstream Vera / DejaVu 글꼴 라이선스</td><td>jsDelivr (typst/typst-assets)</td></tr>
+        <tr><td>나눔명조 (Nanum Myeongjo) — 한글 문서일 때만</td><td>SIL Open Font License 1.1</td><td>jsDelivr (<a href="https://github.com/google/fonts/tree/main/ofl/nanummyeongjo">google/fonts</a>)</td></tr>
+      </tbody>
+    </table>
+
+    <h2>LaTeX PDF 미리보기</h2>
+    <table>
+      <thead><tr><th>구성 요소</th><th>라이선스</th><th>받는 곳</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://github.com/TeXlyre/texlyre-busytex">TeXlyre BusyTeX</a> 1.4.1 (WebAssembly 엔진)</td><td>GNU AGPL-3.0</td><td rowspan="3">엔진 전용 저장소 <code>busytex-assets</code> (같은 사이트의 <code>/busytex-assets/</code>). 수정 없이 다시 배포하며, 그 저장소의 <code>NOTICE.md</code>에 대응 소스 위치와 체크섬이 있습니다.</td></tr>
+        <tr><td><a href="https://github.com/busytex/busytex">BusyTeX</a> (원 프로젝트)</td><td>MIT</td></tr>
+        <tr><td><a href="https://tug.org/texlive/">TeX Live 2026</a> 구성 요소, <a href="https://github.com/plk/biber">Biber</a></td><td>패키지별 자유 라이선스(LPPL, GPL, OFL 등), Biber는 Artistic-2.0</td></tr>
+        <tr><td>TeX Live 원격 서버 <code>texlive2026.texlyre.org</code></td><td>TeXlyre가 운영하는 외부 서비스</td><td>기본 데이터에 없는 패키지·글꼴을 파일 이름으로 요청합니다. 화면에서 "외부 TeX Live 서버 사용"을 끄면 쓰지 않습니다.</td></tr>
+      </tbody>
+    </table>
+    <p>BusyTeX는 이 변환기와 <b>별개의 프로그램</b>으로 동작합니다. 변환기는 BusyTeX 코드를 포함하거나 고치지 않고, 브라우저의 Web Worker에 문서를 넘기고 결과 PDF를 받는 메시지만 주고받습니다.
+       BusyTeX의 소스 코드는 <a href="https://github.com/TeXlyre/texlyre-busytex">texlyre-busytex</a>와 <a href="https://github.com/TeXlyre/texlyre-busytex-build">texlyre-busytex-build</a>에서 받을 수 있습니다.</p>
+
+    <h2>개인정보</h2>
+    <p>변환과 컴파일은 브라우저 안에서만 이루어지며, 입력한 문서와 올린 그림·참고문헌 파일은 어떤 서버로도 보내지 않습니다.
+       미리보기용 프로그램과 글꼴을 내려받을 때와 TeX Live 원격 서버에 패키지를 요청할 때, 해당 서비스(jsDelivr, GitHub Pages, TeXlyre)가 일반적인 웹 요청처럼 접속 IP 주소와 요청한 파일 이름 등을 기록할 수 있습니다.
+       LaTeX 엔진 데이터는 다음 방문 때 다시 받지 않도록 브라우저 저장소(IndexedDB)에 보관되며, 브라우저의 사이트 데이터 삭제로 지울 수 있습니다.</p>
+
+    <h2>상표</h2>
+    <p>Typst, LaTeX, TeX, TeXlyre 등의 이름은 각 소유자의 것이며(TeX는 American Mathematical Society의 상표), 이 도구는 지원하는 파일 형식을 설명하기 위해서만 이 이름들을 씁니다.
+       이 도구는 Typst GmbH, LaTeX Project, TeX Users Group, TeXlyre와 관계가 없고 이들의 보증을 받지 않았습니다.</p>
+
+    <h2>보증 없음</h2>
+    <p>이 도구는 있는 그대로 제공됩니다. 변환 결과는 원본과 다를 수 있으니 중요한 문서는 결과를 직접 확인하세요.</p>
+  </main>
+</body>
+</html>

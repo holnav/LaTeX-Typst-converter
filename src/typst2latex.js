@@ -279,6 +279,8 @@ class TypstToLatex {
     while ((m = re.exec(src))) {
       const before = src.slice(Math.max(0, m.index - 3), m.index);
       if (/[\p{L}\p{N}]$/u.test(before)) continue;
+      // ref(<x>), cite(<x>) 같은 인자 속 레이블은 정의가 아니다
+      if (/[(,]\s*$/.test(before) || this.labels.has(m[1])) continue;
       const lineStart = src.lastIndexOf('\n', m.index) + 1;
       const line = src.slice(lineStart, m.index);
       let kind = 'other';
@@ -993,7 +995,11 @@ class TypstToLatex {
       }
       case 'ref': {
         const key = pos[0] && pos[0].k === 'label' ? pos[0].v : pos[0] && pos[0].k === 'call' && pos[0].name === 'label' ? argsOf(pos[0]).pos[0]?.v : null;
-        return key ? this.reference(key, null) : '';
+        if (!key) return '';
+        if (named.supplement && named.supplement.k === 'ident' && named.supplement.v === 'none') {
+          return this.labels.get(key) === 'equation' ? `\\eqref{${key}}` : `\\ref{${key}}`;
+        }
+        return this.reference(key, null);
       }
       case 'label': return pos[0] && pos[0].k === 'str' ? `\\label{${pos[0].v}}` : '';
       case 'image': return this.imageCmd(v) + (label ? `\\label{${label}}` : '');

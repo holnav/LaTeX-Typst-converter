@@ -51,7 +51,7 @@ export const cases = [
   ['url/href', L('\\url{https://a.b} \\href{https://c.d}{site}'), '#link("https://a.b") #link("https://c.d")[site]'],
   ['cite', L('see \\cite{knuth,lamport}'), 'see @knuth @lamport'],
   ['cite page', L('\\cite[p.~5]{knuth}'), '@knuth[p.~5]'],
-  ['ref to section', L('\\section{A}\\label{sec:a}\nSee \\ref{sec:a}.'), /= A <sec:a>\nSee @sec:a\./],
+  ['ref to section', L('\\section{A}\\label{sec:a}\nSee \\ref{sec:a}.'), /= A <sec:a>\nSee #ref\(<sec:a>, supplement: none\)\./],
   ['equation label', L('\\begin{equation}x=1\\label{eq:1}\\end{equation}'), /\$ x=1 \$ <eq:1>/],
   ['align*', L('\\begin{align*}a &= b \\\\ c &= d\\end{align*}'), '$\n  a &= b \\\n  c &= d\n$'],
   ['verbatim', L('\\begin{verbatim}\nx = {1}\n\\end{verbatim}'), '```\nx = {1}\n```'],
@@ -126,7 +126,7 @@ export const cases = [
   ['t: linebreak', T('a \\\nb'), 'a \\\\\nb'],
   ['t: set ignored', T('#set par(justify: true)\nHi'), 'Hi'],
   ['t: let commented', T('#let x = 1\nHi'), '% [Typst] #let x = 1\n\nHi'],
-  ['ref glued to hangul', L('\\section{A}\\label{sec:a}\n\\ref{sec:a}절'), /#ref\(label\("sec:a"\)\)절/],
+  ['ref glued to hangul', L('\\section{A}\\label{sec:a}\n\\ref{sec:a}절'), /#ref\(<sec:a>, supplement: none\)절/],
   ['cite glued to hangul', L('\\cite{knuth}와'), '#cite(label("knuth"))와'],
   ['nested list indent', L('\\begin{itemize}\n  \\item A\n  \\begin{enumerate}\n    \\item x\n    \\item y\n  \\end{enumerate}\n\\end{itemize}'), '- A\n  + x\n  + y'],
   ['thin space', L('$f(x)\\,dx$'), '$f(x) thin d x$'],
@@ -145,7 +145,7 @@ export const roundTrips = [
 
 cases.push(
   ['subfigures grid', L('\\begin{figure}\\begin{subfigure}{0.4\\textwidth}\\includegraphics{a.png}\\caption{A}\\end{subfigure}\\begin{subfigure}{0.4\\textwidth}\\includegraphics{b.png}\\caption{B}\\end{subfigure}\\caption{Both}\\end{figure}'),
-    /^#figure\(\n  grid\(\n    columns: 2,\n    gutter: 1em,\n    figure\(\n      image\("a\.png"\),\n      caption: \[A\],[\s\S]*caption: \[Both\],\n\)$/],
+    /^#figure\(\n  grid\(\n    columns: 2,\n    gutter: 1em,\n    \[#figure\(\n      image\("a\.png"\),\n      caption: \[A\],[\s\S]*caption: \[Both\],\n\)$/],
   ['t: set builder bar', T('$A := {x in NN | x > 0}$'), '$A := \\{x \\in \\mathbb{N} | x > 0\\}$'],
   ['t: colon', T('$f: A -> B$'), '$f: A \\to B$'],
 );
@@ -161,3 +161,9 @@ import { LATEX_EXAMPLE } from '../src/examples.js';
   const back = typstToLatex(typ);
   cases.push(['example roundtrip warnings', back.warnings.filter((w) => !w.includes('#show')).join(' | '), '']);
 }
+
+cases.push(
+  ['autoref keeps name', L('\\section{A}\\label{s}\\autoref{s}'), /@s$/],
+  ['ref before paren', L('\\section{A}\\label{s}\\ref{s}(x)'), /#ref\(<s>, supplement: none\);\(x\)/],
+  ['t: ref supplement none', T('#set math.equation(numbering: "(1)")\n= A <s>\n$ x $ <e>\n#ref(<s>, supplement: none) #ref(<e>, supplement: none)'), /\\ref\{s\} \\eqref\{e\}/],
+);

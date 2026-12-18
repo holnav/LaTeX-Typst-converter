@@ -38,6 +38,28 @@
       res.appendChild(d);
     }
     window.__testResult = { pass, fail, failures };
+
+    // 실제 Typst 컴파일러로 LaTeX → Typst 결과가 컴파일되는지 검사 (인터넷 필요)
+    const cc = document.createElement('p');
+    cc.textContent = 'Typst 컴파일 검사 중…';
+    document.getElementById('summary').after(cc);
+    try {
+      const { compileTypst } = await import('../src/preview.js');
+      const { LATEX_EXAMPLE } = await import('../src/examples.js');
+      const targets = cases.filter(([n, a]) => !n.startsWith('t:') && typeof a === 'string' && !/roundtrip|warnings/.test(n));
+      targets.push(['LaTeX 예제 전체', latexToTypst(LATEX_EXAMPLE).output]);
+      const bad = [];
+      for (const [n, a] of targets) {
+        const src = /(^|[^\w\\])@\w|#cite\(/.test(a) && !a.includes('#bibliography') ? a + '\n#bibliography("refs.bib")' : a;
+        try { await compileTypst(src, new Map(), 'pdf'); } catch (e) { bad.push(`${n}: ${e.message}`); }
+      }
+      cc.innerHTML = `<b class="${bad.length ? 'fail' : 'pass'}">Typst 컴파일: ${targets.length - bad.length} 성공 / ${bad.length} 실패</b>`;
+      if (bad.length) { const pre = document.createElement('pre'); pre.textContent = bad.join('\n'); cc.after(pre); }
+      window.__compileResult = { total: targets.length, bad };
+    } catch (e) {
+      cc.textContent = 'Typst 컴파일 검사를 건너뛰었습니다: ' + e.message;
+      window.__compileResult = { error: String(e) };
+    }
   </script>
 </body>
 </html>
