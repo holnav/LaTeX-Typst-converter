@@ -3,13 +3,20 @@
 
 const TYPST_TS = '0.7.0'; // Typst 0.14 컴파일러 포함
 const CDN = 'https://cdn.jsdelivr.net/npm/@myriaddreamin';
-const BUNDLE = `${CDN}/typst.ts@${TYPST_TS}/dist/esm/contrib/all-in-one-lite.bundle.js`;
-const COMPILER_WASM = `${CDN}/typst-ts-web-compiler@${TYPST_TS}/pkg/typst_ts_web_compiler_bg.wasm`;
-const RENDERER_WASM = `${CDN}/typst-ts-renderer@${TYPST_TS}/pkg/typst_ts_renderer_bg.wasm`;
+const FONT_COMMIT = 'ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9'; // google/fonts
+const NANUM = `https://cdn.jsdelivr.net/gh/google/fonts@${FONT_COMMIT}/ofl/nanummyeongjo`;
+// 외부 파일은 [주소, SHA-384]로 적는다. 내용이 해시와 다르면 브라우저가 거부한다.
+// 버전을 올릴 때는 해시도 함께 바꾼다: openssl dgst -sha384 -binary <파일> | base64
+const BUNDLE = [`${CDN}/typst.ts@${TYPST_TS}/dist/esm/contrib/all-in-one-lite.bundle.js`,
+  'sha384-EJFFdZPsds9hPomUuylsX218dPBLIlif5DzJW4aFW5ofF0hjMPPlFljqBDthNql+'];
+const COMPILER_WASM = [`${CDN}/typst-ts-web-compiler@${TYPST_TS}/pkg/typst_ts_web_compiler_bg.wasm`,
+  'sha384-YB32Rpk4pOvEGytOZweRBgdbuwNueLVpzJUQojjit/A8AveMWxDW8eT9ROz98jDo'];
+const RENDERER_WASM = [`${CDN}/typst-ts-renderer@${TYPST_TS}/pkg/typst_ts_renderer_bg.wasm`,
+  'sha384-CzkxPOxmvXv3wZAsrB/ZV/lw8m9w9NohEyqndIq5XObyNOjMikeQSZoHi6t4PJKa'];
 // 한글 글꼴(나눔명조) — 문서에 한글이 있을 때만 불러온다
 const KOREAN_FONTS = [
-  'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/nanummyeongjo/NanumMyeongjo-Regular.ttf',
-  'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/nanummyeongjo/NanumMyeongjo-Bold.ttf',
+  [`${NANUM}/NanumMyeongjo-Regular.ttf`, 'sha384-Waf9k2TK9sdvieQkQUd5gPUcwHLfAB77sZTyxpt1hWzqqPA+lfkyc7slh5S7hj4E'],
+  [`${NANUM}/NanumMyeongjo-Bold.ttf`, 'sha384-DT5TQBL5Z0h+Oa5CM1T0fFU+oJd/2vb7HBSLJvZuO/WjZQNwMZsLYU1ZoM9NobYk'],
 ];
 const HANGUL = /[\u3131-\u318E\uAC00-\uD7A3]/;
 const MAIN = '/main.typ';
@@ -17,17 +24,31 @@ const MAIN = '/main.typ';
 let snippetPromise = null;
 let snippetHasKorean = false;
 
+async function fetchVerified([url, integrity]) {
+  const res = await fetch(url, { integrity });
+  if (!res.ok) throw new Error(`파일을 내려받지 못했습니다(${res.status}): ${url}`);
+  return res;
+}
+
+async function importVerified(file) {
+  const url = URL.createObjectURL(await (await fetchVerified(file)).blob());
+  try { return await import(url); } finally { URL.revokeObjectURL(url); }
+}
+
 async function getTypst(needKorean) {
   if (snippetPromise && (!needKorean || snippetHasKorean)) return snippetPromise;
   snippetHasKorean = needKorean || snippetHasKorean;
   const withKorean = snippetHasKorean;
   snippetPromise = (async () => {
-    const { TypstSnippet } = await import(BUNDLE);
+    const { TypstSnippet } = await importVerified(BUNDLE);
     const t = new TypstSnippet();
-    t.setCompilerInitOptions({ getModule: () => COMPILER_WASM });
-    t.setRendererInitOptions({ getModule: () => RENDERER_WASM });
+    t.setCompilerInitOptions({ getModule: () => fetchVerified(COMPILER_WASM) });
+    t.setRendererInitOptions({ getModule: () => fetchVerified(RENDERER_WASM) });
     // 기본 글꼴(New Computer Modern, Libertinus 등)에 한글 글꼴을 더한다
-    t.use(TypstSnippet.preloadFonts(withKorean ? KOREAN_FONTS : []));
+    const fonts = withKorean
+      ? await Promise.all(KOREAN_FONTS.map(async (f) => new Uint8Array(await (await fetchVerified(f)).arrayBuffer())))
+      : [];
+    t.use(TypstSnippet.preloadFonts(fonts));
     t.use(TypstSnippet.fetchPackageRegistry());
     return t;
   })();

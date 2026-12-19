@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
+  <!-- blob: 해시를 확인한 Typst 번들, unsafe-eval: Typst WebAssembly 컴파일러가 new Function을 쓰기 때문에 필요 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob: 'unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https: data: blob: http://localhost:* http://127.0.0.1:*; frame-src blob:; object-src blob:; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>LaTeX ⇄ Typst 변환기</title>
   <meta name="description" content="LaTeX(.tex) 파일을 Typst(.typ)로, Typst 파일을 LaTeX로 브라우저에서 바로 변환합니다.">
